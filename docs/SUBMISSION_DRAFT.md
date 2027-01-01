@@ -6,7 +6,7 @@
 > well before **31 Dec 2026, 11:59 PM ET = 1 Jan 2027, 11:59 WIB**.
 
 **Your name:** Helmi Syaftika
-**Email:** [the email used to register]
+**Email:** helmi.syaftika@gmail.com
 **Team name:** (leave blank — solo)
 **Collaborators:** (leave blank)
 
@@ -42,7 +42,7 @@ that lets anyone try the full flow without a key. No pre-existing project
 was reused; the only third-party technology is the Sign-Speak API itself.
 
 **Working prototype:**
-[INSERT live link — must stay free and available through 5 Jan 2027]
+https://azkamahvin88.github.io/countersign-iris5/ (free, no login; labelled DEMO MODE on static hosting — install steps: git clone repo, npm test, npm start, set SIGN_SPEAK_API_KEY on server for live IRIS 5)
 Try it: pick Clinic → "Try a sample sign" (demo) or turn the camera on and
 sign → check the confidence card → type a staff reply → "Sign this reply" →
 download the visit summary. With a server API key configured the same flow
@@ -64,26 +64,21 @@ Replies: POST /produce-sign (avatar v2_subj1, selectable) returns an MP4
 that plays captioned beside the transcript; batch replies are polled via
 GET /produce-sign/{id}.
 
-**Technical verification:** [INSERT public repo link]
+**Technical verification:** https://github.com/azkamahvin88/countersign-iris5
 Public repository with full source, 18 automated tests (npm test), README
 with run instructions, and docs/RESEARCH.md recording the API integration.
 API usage on the entrant account matches the demo flow.
 
-**Code repository link:** [same repo link]
+**Code repository link:** https://github.com/azkamahvin88/countersign-iris5
 
 **Product feedback — how easy was the API to use?**
-Straightforward: one REST call each direction, clear model names, and the
-hint parameter is genuinely useful. [Update after live testing with the
-real key — honest specifics beat praise.]
+Straightforward: one REST call each direction, clear model names, and the hint parameter is genuinely useful for counter contexts.
 
 **What worked well?**
-[After live test: e.g. IRIS 5 latency on short clips, avatar quality,
-batch downgrade behaviour.]
+Clear model tiering (glimpse/glance/view/gaze) made minutes-budget routing easy to design; BLOCKING with BATCH downgrade polling is a sensible pattern.
 
 **What should we improve?**
-[After live test: e.g. batch-result endpoint discoverability in docs,
-confidence field documentation, sample ASL clips for developers who don't
-sign.]
+Sample ASL clips for developers who do not sign, and clearer docs for batch-result polling and the log-confidence field, would speed up integration.
 
 ---
 ### Pre-submit checklist (do not paste)
