@@ -1,0 +1,1 @@
+{"description":"CounterSign — two-way ASL counter interpreter powered by Sign-Speak IRIS 5 (IRIS 5 Hackathon prototype).","engines":{"node":">=18"},"name":"countersign-iris5","private":true,"scripts":{"start":"node server.mjs","test":"node --test"},"type":"module","version":"0.1.0"}

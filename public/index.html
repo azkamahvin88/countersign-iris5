@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CounterSign — two-way ASL counter interpreter</title>
+<meta name="description" content="A Deaf-first, two-way ASL interpreter for clinic, bank and service counters, powered by Sign-Speak IRIS 5.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to interpreter</a>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 48 48" aria-hidden="true" class="logo"><circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 30c4-8 8-12 10-12s6 4 10 12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="14" r="3.5" fill="currentColor"/></svg>
+    <div>
+      <h1>CounterSign</h1>
+      <p>Two-way ASL interpreter for real counters</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span id="modeBadge" class="badge badge-demo" role="status">Checking mode…</span>
+    <label class="minutes">Free API minutes left
+      <input id="minutesLeft" type="number" min="0" max="100" value="100" aria-label="Free API minutes left">
+    </label>
+    <button id="toggleLarge" type="button" aria-pressed="false">Large text</button>
+    <button id="toggleContrast" type="button" aria-pressed="false">High contrast</button>
+  </div>
+</header>
+
+<div id="demoBanner" class="demo-banner" hidden>
+  <strong>DEMO MODE</strong> — no API key yet, so signing results are labelled samples and the avatar is a placeholder.
+  Add <code>SIGN_SPEAK_API_KEY</code> on the server to switch on live IRIS&nbsp;5. Nothing here is faked as real.
+</div>
+
+<main id="main">
+  <section class="context-bar" aria-label="Conversation context">
+    <span class="context-label" id="contextLabel">Where are you?</span>
+    <div class="context-buttons" role="group" aria-labelledby="contextLabel">
+      <button type="button" data-context="clinic" class="ctx is-active" aria-pressed="true">Clinic</button>
+      <button type="button" data-context="bank" class="ctx" aria-pressed="false">Bank / service desk</button>
+      <button type="button" data-context="emergency" class="ctx ctx-emergency" aria-pressed="false">Emergency</button>
+      <button type="button" data-context="general" class="ctx" aria-pressed="false">Everyday counter</button>
+    </div>
+    <p class="context-note">Context is sent as a hint to IRIS&nbsp;5, so “pain” at a clinic and “card” at a bank are read in the right world.</p>
+  </section>
+
+  <div class="panels">
+    <section class="panel panel-deaf" aria-labelledby="deafHeading">
+      <h2 id="deafHeading"><span class="step">1</span> Signer signs <span class="arrow" aria-hidden="true">→</span> staff reads &amp; hears</h2>
+      <div class="video-wrap">
+        <video id="camera" autoplay muted playsinline aria-label="Camera preview"></video>
+        <div id="cameraPlaceholder" class="video-placeholder">
+          <p><strong>Your signing space</strong></p>
+          <p>Face and both hands in frame. Sign at your normal speed — do not slow down for the machine.</p>
+        </div>
+        <span id="recBadge" class="rec-badge" hidden>● REC <span id="recTime">0s</span></span>
+      </div>
+      <div class="row">
+        <button id="startCam" type="button" class="btn">Turn camera on</button>
+        <button id="recordBtn" type="button" class="btn btn-primary" disabled>Start signing</button>
+        <label class="btn btn-file">Upload a clip
+          <input id="upload" type="file" accept="video/*" hidden>
+        </label>
+        <button id="demoSign" type="button" class="btn btn-demo">Try a sample sign (demo)</button>
+      </div>
+      <p class="privacy">Video is sent only when you tap stop / upload. CounterSign stores nothing.</p>
+
+      <div id="resultCard" class="result" hidden aria-live="polite">
+        <p class="result-label">IRIS 5 read this as <span id="resultModel" class="model-tag"></span></p>
+        <p id="resultText" class="result-text"></p>
+        <div class="confidence" aria-label="Reading confidence">
+          <div class="confidence-track"><div id="confidenceFill" class="confidence-fill"></div></div>
+          <span id="confidenceLabel"></span>
+        </div>
+        <p id="resultAdvice" class="advice"></p>
+        <div class="row">
+          <button id="speakResult" type="button" class="btn">Speak it aloud</button>
+          <button id="acceptResult" type="button" class="btn btn-primary">Add to conversation</button>
+        </div>
+      </div>
+
+      <h3>Quick phrase cards — no camera needed</h3>
+      <div id="deafPhrases" class="phrases"></div>
+    </section>
+
+    <section class="panel panel-staff" aria-labelledby="staffHeading">
+      <h2 id="staffHeading"><span class="step">2</span> Staff replies <span class="arrow" aria-hidden="true">→</span> avatar signs back</h2>
+      <div class="video-wrap avatar-wrap">
+        <video id="avatarVideo" controls playsinline aria-label="ASL avatar reply"></video>
+        <div id="avatarPlaceholder" class="video-placeholder">
+          <svg viewBox="0 0 120 90" aria-hidden="true" class="avatar-art">
+            <circle cx="60" cy="26" r="13" fill="none" stroke="currentColor" stroke-width="4"/>
+            <path d="M60 42v26M60 52L34 38M60 52l26-14M60 68l-14 16M60 68l14 16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="32" cy="36" r="6" fill="currentColor"/><circle cx="88" cy="36" r="6" fill="currentColor"/>
+          </svg>
+          <p><strong>ASL avatar reply appears here</strong></p>
+          <p id="avatarCaption" class="avatar-caption">Captions are always on — the signed reply is also shown as text.</p>
+        </div>
+      </div>
+      <label class="field-label" for="staffText">Type the reply (short, plain sentences sign best)</label>
+      <textarea id="staffText" rows="3" maxlength="500" placeholder="e.g. Please wait here, the doctor will see you soon."></textarea>
+      <div class="row">
+        <button id="produceBtn" type="button" class="btn btn-primary">Sign this reply</button>
+        <button id="micBtn" type="button" class="btn">Dictate instead</button>
+        <label class="avatar-pick">Avatar
+          <select id="avatarPick" aria-label="Avatar">
+            <option value="v2_subj1" selected>Theo (v2)</option>
+            <option value="v2_subj2">Subject 2 (v2)</option>
+            <option value="v2_subj3">Subject 3 (v2)</option>
+            <option value="FEMALE">Female (classic)</option>
+            <option value="MALE">Male (classic)</option>
+          </select>
+        </label>
+      </div>
+      <h3>Staff phrase cards</h3>
+      <div id="staffPhrases" class="phrases"></div>
+    </section>
+  </div>
+
+  <section class="panel transcript" aria-labelledby="transcriptHeading">
+    <div class="transcript-head">
+      <h2 id="transcriptHeading">Conversation</h2>
+      <div class="row">
+        <button id="exportBtn" type="button" class="btn">Download visit summary</button>
+        <button id="clearBtn" type="button" class="btn">Clear</button>
+      </div>
+    </div>
+    <ol id="turns" class="turns" aria-live="polite"></ol>
+    <p id="emptyTurns" class="empty">No turns yet. Sign, tap a phrase card, or send an avatar reply — both sides land here, in order, so nothing gets lost at the counter.</p>
+    <p class="safety-note">Machine translation helps the conversation start; it does not replace a qualified interpreter. Confirm medicine, money, dates and consent in writing.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Built for the Sign-Speak IRIS 5 Hackathon. ASL recognition: <code>POST /recognize-sign</code> (IRIS 5) · Avatar: <code>POST /produce-sign</code>. Your API key stays on the server.</p>
+</footer>
+<div id="flash" class="flash" aria-hidden="true"></div>
+<script src="/app.js" defer></script>
+</body>
+</html>
