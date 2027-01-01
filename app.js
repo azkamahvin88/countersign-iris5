@@ -90,8 +90,8 @@ async function recognize(payload, durationSec) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ payload, context, urgency: context === "emergency" ? "emergency" : "normal", minutesLeft: minutesLeft(), durationSec }),
     });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Recognition failed.");
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data) throw new Error(data?.error || "Recognition failed.");
     pendingResult = data;
     if (live) spendMinutes(durationSec || 10);
     $("resultCard").hidden = false;
@@ -105,7 +105,13 @@ async function recognize(payload, durationSec) {
     $("resultAdvice").textContent = data.advice?.message || "";
     flash(); // visual alert instead of a beep — Deaf-first
   } catch (e) {
-    alert(e.message);
+    if (!live) { // static hosting fallback: labelled demo sample, no server
+      pendingResult = { text: PHRASES[context].deaf[0], model: "demo", mode: "mock", confidence: 0.86, band: "high", advice: { message: "Demo sample — connect the server with an API key for live IRIS 5." } };
+      $("resultCard").hidden = false; $("resultText").textContent = pendingResult.text;
+      $("resultModel").textContent = "DEMO sample · demo";
+      $("confidenceFill").style.width = "86%"; $("confidenceFill").className = "confidence-fill high";
+      $("confidenceLabel").textContent = "Confidence 86% (high)"; $("resultAdvice").textContent = pendingResult.advice.message; flash();
+    } else alert(e.message);
   } finally {
     btn.disabled = !stream; btn.textContent = "Start signing";
   }
@@ -179,7 +185,7 @@ async function produce() {
       body: JSON.stringify({ english: text, avatar: $("avatarPick").value }),
     });
     const type = res.headers.get("content-type") || "";
-    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || "Avatar request failed."); }
+    if (!res.ok) { if (!live) { $("avatarVideo").removeAttribute("src"); $("avatarPlaceholder").hidden = false; $("avatarCaption").textContent = "DEMO avatar — " + text; addTurn("staff", text); flash(); return; } const d = await res.json().catch(() => ({})); throw new Error(d.error || "Avatar request failed."); }
     if (type.includes("application/json")) {
       const data = await res.json();
       // DEMO placeholder: word-by-word caption highlight, clearly labelled.
@@ -224,7 +230,7 @@ $("exportBtn").addEventListener("click", async () => {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ turns, context }),
   });
-  const { summary } = await res.json();
+  const summary = res.ok ? (await res.json()).summary : "CounterSign visit summary (" + context + ")\n" + turns.map(t => t.role + ": " + t.text).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([summary], { type: "text/plain" }));
   a.download = "countersign-visit-summary.txt";
